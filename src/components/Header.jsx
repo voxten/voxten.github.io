@@ -1,95 +1,128 @@
-import { motion } from 'framer-motion';
-import { astronaut } from "../assets";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { featuredIds } from "../constants/showcase";
+import { KIND_LABELS, fetchGallery } from "../utils/projects";
+import Icon from "./Icons";
+import ProjectImage from "./projects/ProjectImage";
 
-const Header = () => {
+const firstSentence = (text) => text.match(/^[^.!?]+[.!?]*/)?.[0] || "";
+
+const loadImage = (src) =>
+	new Promise((resolve) => {
+		const image = new Image();
+		image.onload = image.onerror = () => resolve(src);
+		image.src = src;
+	});
+
+const heroImage = async (project) => {
+	if (project.hero === null) return project.image;
+	const shots = await fetchGallery(project.id).catch(() => []);
+	return shots[project.hero] || project.image;
+};
+
+const Header = ({ projects, onOpen }) => {
+	const featured = useMemo(() => {
+		const picked = featuredIds.map((id) => projects.find((project) => project.id === id)).filter(Boolean);
+		return picked.length ? picked : projects.slice(0, 10);
+	}, [projects]);
+
+	const [index, setIndex] = useState(0);
+	const [layers, setLayers] = useState([]); // last one is visible, the one before fades out under it
+	const shelf = useRef(null);
+	const current = featured[index];
+
+	useEffect(() => {
+		if (!current) return;
+		let stale = false;
+		document.documentElement.style.setProperty("--tone", current.tone);
+		heroImage(current)
+			.then((src) => src && loadImage(src))
+			.then((src) => {
+				if (stale) return;
+				setLayers((old) => [...old.filter((layer) => layer.id !== current.id).slice(-1), { id: current.id, src, logo: current.heroLogo }]);
+			});
+		return () => {
+			stale = true;
+		};
+	}, [current]);
+
+	const select = (next) => {
+		const wrapped = (next + featured.length) % featured.length;
+		const tile = shelf.current.children[wrapped];
+		setIndex(wrapped);
+		tile.focus({ preventScroll: true });
+		shelf.current.scrollTo({ left: tile.offsetLeft - window.innerWidth * 0.3, behavior: "smooth" });
+	};
+
+	const handleKeys = (event) => {
+		const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+		if (!step) return;
+		event.preventDefault();
+		select(index + step);
+	};
+
 	return (
-		<section className="relative w-full h-screen mx-auto flex items-center overflow-hidden bg-primary">
-			<div className="absolute inset-0 z-0">
-				<div className="absolute top-0 left-0 w-full h-full opacity-[0.02] bg-[radial-gradient(#ffffff_1px,transparent_1px)] [background-size:24px_24px]" />
-
-				<div className="absolute inset-0 max-w-7xl mx-auto w-full h-full pointer-events-none mix-blend-screen opacity-40 md:opacity-80">
+		<section className="relative isolate min-h-[100svh] grid grid-rows-[1fr_auto] overflow-hidden" aria-label="Featured projects">
+			{/* Clicking the picture does the same as "See the project" */}
+			<div className="absolute inset-0 -z-10 cursor-pointer" style={{ background: "var(--tone)" }} onClick={() => current && onOpen(current)}>
+				{layers.map((layer, i) => (
 					<img
-						src={astronaut}
-						alt="Astronaut background"
-						fetchpriority="high"
-						loading="eager"
-						className="w-full h-full object-center md:object-right object-cover lg:object-contain"
-						style={{
-							maskImage: 'linear-gradient(to bottom, rgba(0,0,0,1), rgba(0,0,0,0.8))',
-						}}
+						key={layer.id}
+						src={layer.src}
+						alt=""
+						className={`absolute inset-0 w-full h-full object-cover ${layer.logo ? "stage-logo" : "object-[70%_40%]"} ${i === layers.length - 1 ? "animate-[fade_.7s_ease-out]" : ""}`}
 					/>
-				</div>
-
-				<div className="absolute top-[20%] left-[10%] w-[400px] h-[400px] bg-indigo-600/10 rounded-full blur-[120px] pointer-events-none" />
-				<div className="absolute bottom-[20%] right-[15%] w-[350px] h-[350px] bg-violet-600/10 rounded-full blur-[100px] pointer-events-none" />
+				))}
+				<div className="stage-shade absolute inset-0" />
 			</div>
 
-			<div className="max-w-7xl mx-auto px-4 sm:px-16 w-full flex flex-row items-center md:items-start gap-6 relative z-10">
-				<div className="hidden md:flex flex-col justify-center items-center mt-3">
-					<div className="w-4 h-4 rounded-full bg-indigo-500 shadow-[0_0_15px_rgba(99,102,241,0.5)]" />
-					<div className="w-1 sm:h-80 h-40 bg-gradient-to-b from-indigo-500 via-purple-500/40 to-transparent" />
-				</div>
-
-				<div className="flex flex-col gap-4 w-full text-center md:text-left items-center md:items-start">
-					<motion.div
-						initial={{ opacity: 0, y: 20 }}
-						animate={{ opacity: 1, y: 0 }}
-						transition={{ duration: 0.8, ease: "easeOut" }}
-					>
-						<h1 className="font-extrabold text-white lg:text-[72px] sm:text-[56px] xs:text-[46px] text-[36px] tracking-tight leading-none">
-							Hi, I'm <span className="bg-gradient-to-r from-indigo-400 via-purple-400 to-violet-400 bg-clip-text text-transparent">Voxten</span>
-						</h1>
-					</motion.div>
-
-					<motion.p
-						initial={{ opacity: 0, y: 20 }}
-						animate={{ opacity: 1, y: 0 }}
-						transition={{ duration: 0.8, delay: 0.2, ease: "easeOut" }}
-						className="text-gray-400 font-medium lg:text-[24px] sm:text-[20px] xs:text-[18px] text-[15px] max-w-2xl"
-					>
-						I'm a Game Developer and Full-stack Developer<br className="hidden sm:inline" />
-						Located in <span className="text-white font-semibold">Poland</span>.
-					</motion.p>
-
-					<motion.div
-						initial={{ opacity: 0, y: 20 }}
-						animate={{ opacity: 1, y: 0 }}
-						transition={{ duration: 0.8, delay: 0.4, ease: "easeOut" }}
-						className="flex flex-wrap justify-center md:justify-start gap-4 mt-6"
-					>
-						<a
-							href="#projects"
-							className="bg-indigo-600 text-white font-semibold py-3 px-6 text-sm tracking-wide rounded-xl shadow-lg shadow-indigo-600/20 hover:bg-indigo-500 hover:scale-[1.02] transition-all duration-300"
-						>
-							View Portfolio
-						</a>
-						<a
-							href="#skills"
-							className="bg-white/5 hover:bg-white/10 text-gray-300 hover:text-white font-semibold py-3 px-6 text-sm tracking-wide rounded-xl border border-white/5 hover:border-white/10 transition-all duration-300"
-						>
-							Explore Skills
-						</a>
-					</motion.div>
-				</div>
+			<div className="page-gutter self-end pt-32 pb-7 max-w-[860px]">
+				<h1 className="font-bold text-[clamp(17px,1.5vw,20px)] leading-normal max-w-[34ch] mb-[clamp(22px,5vh,56px)]">
+					Hi, I'm Voxten, a game developer and full-stack developer from Poland.
+				</h1>
+				{current && (
+					<>
+						<div aria-live="polite">
+							<h2 className="font-black tracking-[-0.02em] leading-[1.02] text-[clamp(42px,7vw,96px)]">{current.name}</h2>
+							<p className="mt-4 mb-6 max-w-[46ch] text-[17px] sm:text-[19px] leading-snug line-clamp-3">
+								{firstSentence(current.description) || KIND_LABELS[current.kind]}
+							</p>
+						</div>
+						<div className="flex flex-wrap gap-3">
+							<button type="button" className="btn btn-light" onClick={() => onOpen(current)}>See the project</button>
+							{current.url && (
+								<a className="btn btn-glass" href={current.url} target="_blank" rel="noopener noreferrer">
+									<Icon name={current.kind === "web" ? "open" : "download"} />
+									{current.kind === "web" ? "Open website" : "Download"}
+								</a>
+							)}
+						</div>
+					</>
+				)}
 			</div>
 
-			<div className="absolute xs:bottom-10 bottom-3 w-full flex justify-center items-center z-10">
-				<a
-					href="#about"
-					aria-label="Scroll down to About section"
-				>
-					<div className="w-[30px] h-[54px] rounded-3xl border-2 border-gray-500 flex justify-center items-start p-2 opacity-60 hover:opacity-100 transition-opacity duration-300">
-						<motion.div
-							animate={{ y: [0, 20, 0] }}
-							transition={{
-								duration: 1.5,
-								repeat: Infinity,
-								repeatType: "loop",
-							}}
-							className="w-2 h-2 rounded-full bg-indigo-400"
-						/>
-					</div>
-				</a>
+			<div
+				ref={shelf}
+				role="tablist"
+				aria-label="Choose a featured project"
+				onKeyDown={handleKeys}
+				className="page-gutter no-scrollbar relative flex items-end gap-3.5 overflow-x-auto pt-3.5 pb-9 min-h-[218px] max-[820px]:min-h-[170px]"
+			>
+				{featured.map((project, i) => (
+					<button
+						key={project.id}
+						type="button"
+						role="tab"
+						aria-selected={i === index}
+						aria-label={project.name}
+						tabIndex={i === index ? 0 : -1}
+						onClick={() => (i === index ? onOpen(project) : select(i))}
+						className={`flex-none aspect-square overflow-hidden rounded-[18px] transition-[width,opacity] duration-300 outline-offset-4 ${
+							i === index ? "w-[120px] min-[821px]:w-[168px] outline outline-[3px] outline-white" : "w-[88px] min-[821px]:w-[118px] opacity-70 hover:opacity-100"
+						}`}
+					>
+						<ProjectImage project={project} />
+					</button>
+				))}
 			</div>
 		</section>
 	);
