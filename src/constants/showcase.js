@@ -1,3 +1,4 @@
+// Starting values. Whatever is set in the local admin panel (voxten-admin) is kept in Firestore and wins over this file.
 // How each project looks on the page. The key is the Firestore document id.
 //   tone     - colour the page takes on when the project is selected
 //   hero     - index of the gallery screenshot used as the full screen background (no value = main image)

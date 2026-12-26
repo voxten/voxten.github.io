@@ -14,6 +14,7 @@ const loadImage = (src) =>
 	});
 
 const heroImage = async (project) => {
+	if (project.heroImage !== null) return project.heroImage || project.image;
 	if (project.hero === null) return project.image;
 	const shots = await fetchGallery(project.id).catch(() => []);
 	return shots[project.hero] || project.image;
@@ -21,6 +22,8 @@ const heroImage = async (project) => {
 
 const Header = ({ projects, onOpen }) => {
 	const featured = useMemo(() => {
+		const chosen = projects.filter((project) => project.featured !== null).sort((a, b) => a.featured - b.featured);
+		if (chosen.length) return chosen;
 		const picked = featuredIds.map((id) => projects.find((project) => project.id === id)).filter(Boolean);
 		return picked.length ? picked : projects.slice(0, 10);
 	}, [projects]);

@@ -66,9 +66,12 @@ export const toProject = (id, data) => {
         host: HOSTS[host] || host,
         latest: versions.find((version) => version.url === latestUrl) || null,
         versions,
-        tone: look.tone || DEFAULT_TONE,
+        // Set in the local admin panel; showcase.js counts until the database has its own value
+        tone: data.tone || look.tone || DEFAULT_TONE,
         hero: look.hero ?? null,
-        heroLogo: Boolean(look.heroLogo),
+        heroImage: data.hero_image ?? null, // "" = use the main image
+        heroLogo: data.hero_logo ?? Boolean(look.heroLogo),
+        featured: data.featured ?? null, // place on the first screen
     };
 };
 
@@ -85,7 +88,13 @@ const galleries = new Map();
 export const fetchGallery = (id) => {
     if (!galleries.has(id)) {
         const request = getDocs(collection(firestore, `projects/${id}/images`))
-            .then((snapshot) => snapshot.docs.map((doc) => doc.data().url).filter(Boolean))
+            .then((snapshot) =>
+                snapshot.docs
+                    .map((doc) => doc.data())
+                    .sort((a, b) => (a.order ?? Infinity) - (b.order ?? Infinity) || 0) // no order = as they come
+                    .map((image) => image.url)
+                    .filter(Boolean)
+            )
             .catch((error) => {
                 galleries.delete(id);
                 throw error;
