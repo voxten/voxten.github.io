@@ -1,71 +1,55 @@
-import { useEffect, useState, lazy, Suspense } from "react";
-import { BrowserRouter } from "react-router-dom";
-import { LazyMotion, domAnimation } from "framer-motion";
+import { useCallback, useEffect, useState, lazy, Suspense } from "react";
 
 // Keep critical above-the-fold elements static for immediate paint (FCP/LCP)
-import { Navbar, Header } from "./components";
+import Navbar from "./components/Navbar";
+import Header from "./components/Header";
+import { fetchProjects } from "./utils/projects";
 
-const About = lazy(() => import("./components").then(m => ({ default: m.About })));
-const Skills = lazy(() => import("./components").then(m => ({ default: m.Skills })));
-const Projects = lazy(() => import("./components").then(m => ({ default: m.Projects })));
-const Contact = lazy(() => import("./components").then(m => ({ default: m.Contact })));
+const Projects = lazy(() => import("./components/Projects"));
+const About = lazy(() => import("./components/About"));
+const Contact = lazy(() => import("./components/Contact"));
 const ProjectModal = lazy(() => import("./components/projects/ProjectModal"));
 
 const App = () => {
-	const [selectedProject, setSelectedProject] = useState(null);
+	const [projects, setProjects] = useState([]);
+	const [failed, setFailed] = useState(false);
+	const [preview, setPreview] = useState(null); // { project, list }
+
+	const load = useCallback(() => {
+		setFailed(false);
+		fetchProjects()
+			.then(setProjects)
+			.catch((error) => {
+				console.error("Error fetching projects:", error);
+				setFailed(true);
+			});
+	}, []);
+
+	useEffect(load, [load]);
 
 	useEffect(() => {
-		if (selectedProject) {
-			document.body.style.overflow = 'hidden';
-		} else {
-			document.body.style.overflow = '';
-		}
-	}, [selectedProject]);
+		document.body.style.overflow = preview ? "hidden" : "";
+	}, [preview]);
 
-	// Use a lightweight layout fallback for sections still loading on scroll
-	const renderFallback = <div className="h-40 w-full bg-primary" />;
+	const open = (project, list = projects) => setPreview({ project, list });
+	const close = useCallback(() => setPreview(null), []);
 
 	return (
-		<BrowserRouter>
-			<LazyMotion features={domAnimation}>
-				<div className="bg-primary min-h-screen text-white">
-					<Navbar />
-					<div className="relative z-0">
-						<Header />
-					</div>
+		<div className="tone-bg min-h-screen text-[#f4f5f6] text-[17px] transition-[background-color] duration-700">
+			<Navbar />
+			<main>
+				<Header projects={projects} onOpen={(project) => open(project)} />
+				<Suspense fallback={<div className="h-screen" />}>
+					<Projects projects={projects} failed={failed} onRetry={load} onOpen={open} />
+					<About />
+					<Contact />
+				</Suspense>
+			</main>
 
-					<Suspense fallback={renderFallback}>
-						<About />
-					</Suspense>
-
-					<div className="relative z-0">
-						<Suspense fallback={renderFallback}>
-							<Skills />
-						</Suspense>
-					</div>
-
-					<div className="relative z-0">
-						<Suspense fallback={renderFallback}>
-							<Projects setSelectedProject={setSelectedProject} />
-						</Suspense>
-					</div>
-
-					<Suspense fallback={renderFallback}>
-						<Contact />
-					</Suspense>
-
-					{/* Global Modal */}
-					<Suspense fallback={null}>
-						{selectedProject && (
-							<ProjectModal
-								project={selectedProject}
-								onClose={() => setSelectedProject(null)}
-							/>
-						)}
-					</Suspense>
-				</div>
-			</LazyMotion>
-		</BrowserRouter>
+			<Suspense fallback={null}>
+				{preview && <ProjectModal {...preview} onOpen={(project) => open(project, preview.list)} onClose={close} />}
+			</Suspense>
+		</div>
 	);
 };
 

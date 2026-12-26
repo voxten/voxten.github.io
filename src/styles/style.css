@@ -1,39 +1,173 @@
-@import url("https://fonts.googleapis.com/css2?family=Poppins:wght@100;200;300;400;500;600;700;800;900&display=swap");
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-  font-family: "Poppins", sans-serif;
-  scroll-behavior: smooth;
+:root {
   color-scheme: dark;
+  /* Colour of the selected project, set by Header.jsx */
+  --tone: #0f6a63;
 }
 
-/* WebKit Browsers (Chrome, Edge, Safari) */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+/* Page background: a dark version of the current tone. The project preview has its own tone. */
+.tone-bg {
+  --deep: color-mix(in oklab, var(--tone) 38%, #08090b);
+  --panel: color-mix(in oklab, var(--tone) 24%, #060708);
+  background-color: var(--deep);
 }
 
-::-webkit-scrollbar-track {
-  background: rgba(255, 255, 255, 0.05);
-  border-radius: 10px;
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
+  }
+
+  body {
+    margin: 0;
+    background: #08090b;
+    font-family: "Red Hat Display", system-ui, sans-serif;
+    font-weight: 500;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+
+  :focus-visible {
+    outline: 3px solid #fff;
+    outline-offset: 3px;
+  }
 }
 
-::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.2);
-  border-radius: 10px;
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2.5 min-h-[52px] px-7 rounded-full font-black transition-colors duration-200;
+  }
+
+  .btn-light {
+    @apply bg-[#f4f5f6] text-[#101214] hover:bg-white;
+  }
+
+  .btn-glass {
+    @apply bg-white/[0.16] text-white hover:bg-white/[0.28];
+  }
+
+  .section-title {
+    @apply font-black tracking-[-0.02em] leading-none text-[clamp(36px,5vw,64px)];
+  }
+
+  .page-gutter {
+    @apply px-[max(5vw,20px)];
+  }
+
+  .field {
+    @apply w-full min-h-[48px] px-3.5 py-3 text-base bg-black/30 border-2 border-white/[0.18] rounded-[14px] focus:border-white outline-none transition-colors;
+  }
+
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
 }
 
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.4);
+/* First screen: darken the artwork where the text sits */
+.stage-shade {
+  background:
+    linear-gradient(90deg, rgb(6 8 10 / 0.86), rgb(6 8 10 / 0.55) 38%, transparent 72%),
+    linear-gradient(0deg, var(--deep) 2%, transparent 46%),
+    linear-gradient(180deg, rgb(6 8 10 / 0.6), transparent 22%);
 }
 
-/* Firefox */
-* {
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.2) rgba(255, 255, 255, 0.05);
+@media (max-width: 820px) {
+  .stage-shade {
+    background: linear-gradient(0deg, var(--deep) 12%, rgb(6 8 10 / 0.45) 60%, rgb(6 8 10 / 0.6));
+  }
+}
+
+@media (min-width: 821px) {
+  .stage-logo {
+    left: 34%;
+    width: 66%;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 26%);
+    mask-image: linear-gradient(90deg, transparent, #000 26%);
+  }
+}
+
+/* Project grid. Sizes are picked in Projects.jsx so that rows always end flush. */
+.project-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 42vw;
+  grid-auto-flow: dense;
+  gap: 12px;
+}
+
+.project-grid > .is-big,
+.project-grid > .is-wide {
+  grid-column: span 2;
+}
+
+.project-grid > .is-big {
+  grid-row: span 2;
+}
+
+@media (min-width: 900px) {
+  .project-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-auto-rows: clamp(170px, 16.5vw, 290px);
+    gap: 16px;
+  }
+
+  .project-grid > .is-right {
+    grid-column: 3 / span 2;
+  }
+}
+
+/* Project preview */
+.preview {
+  width: min(1240px, 100vw - 48px);
+  max-width: none;
+  height: min(900px, 100dvh - 48px);
+  max-height: none;
+  overscroll-behavior: contain;
+}
+
+.preview::backdrop {
+  background: rgb(4 5 6 / 0.82);
+}
+
+.preview[open] {
+  animation: preview-in 0.28s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+@keyframes preview-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
+@media (max-width: 700px) {
+  .preview {
+    width: 100vw;
+    height: 100dvh;
+    border-radius: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }
